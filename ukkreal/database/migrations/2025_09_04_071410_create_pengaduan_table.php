@@ -11,19 +11,19 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('pengaduans', function (Blueprint $table) {
-            $table->id();
+        Schema::create('pengaduan', function (Blueprint $table) {
+            $table->id('id_pengaduan');
             $table->string('nama_pengaduan');
-            $table->string('deskripsi');
+            $table->text('deskripsi');
             $table->string('lokasi');
             $table->string('foto')->nullable();
-            $table->enum('status', ['dikirim', 'proses', 'selesai']);
-            $table->foreignId('user_id')->constrained('users')->onDelete('cascade');
-            $table->foreignId('petugas_id')->constrained('petugas')->onDelete('cascade');
-            $table->foreignId('item_id')->constrained('item')->onDelete('cascade');
-            $table->date('tanggal_pengaduan');
-            $table->date('tanggal_penanganan')->nullable();
-            $table->string('tanggapan')->nullable();
+            $table->enum('status', ['Diajukan', 'Disetujui', 'Ditolak', 'Diproses', 'Selesai'])->default('Diajukan');
+            $table->unsignedBigInteger('id_user'); // Hapus constraint dulu
+            $table->unsignedBigInteger('id_petugas')->nullable(); // Hapus constraint dulu
+            $table->unsignedBigInteger('id_item'); // Hapus constraint dulu
+            $table->date('tgl_pengaduan');
+            $table->date('tgl_selesai')->nullable();
+            $table->text('saran_petugas')->nullable();
             $table->timestamps();
         });
     }
@@ -33,6 +33,8 @@ return new class extends Migration
      */
     public function down(): void
     {
+        Schema::disableForeignKeyConstraints();
         Schema::dropIfExists('pengaduan');
+        Schema::enableForeignKeyConstraints();
     }
 };

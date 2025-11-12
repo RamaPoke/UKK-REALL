@@ -11,12 +11,13 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('item', function (Blueprint $table) {
-            $table->id();
+        Schema::create('items', function (Blueprint $table) {
+            $table->id('id_item');
             $table->string('nama_item');
-            $table->string('lokasi');
-            $table->string('deskripsi');
+            $table->text('deskripsi')->nullable();
+            $table->string('lokasi'); // field tambahan untuk nama lokasi
             $table->string('foto')->nullable();
+            $table->unsignedBigInteger('id_list'); // foreign key akan ditambahkan nanti
             $table->timestamps();
         });
     }
@@ -26,6 +27,8 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('item');
+        Schema::disableForeignKeyConstraints();
+        Schema::dropIfExists('items');
+        Schema::enableForeignKeyConstraints();
     }
 };

@@ -12,10 +12,15 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('temporary_item', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('item_id')->constrained('item')->onDelete('cascade');
+            $table->id('id_temporary');
             $table->string('nama_barang_baru');
             $table->string('lokasi_barang_baru');
+            $table->text('deskripsi')->nullable();
+            $table->enum('kondisi', ['baik', 'rusak', 'maintenance'])->default('baik');
+            $table->string('foto')->nullable();
+            $table->enum('status', ['pending', 'approved', 'rejected'])->default('pending');
+            $table->unsignedBigInteger('id_item')->nullable();
+            $table->unsignedBigInteger('user_id')->nullable(); // user yang mengajukan
             $table->timestamps();
         });
     }

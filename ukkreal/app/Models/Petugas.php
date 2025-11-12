@@ -10,9 +10,33 @@ class Petugas extends Model
     use HasFactory;
 
     protected $table = 'petugas';
+    protected $primaryKey = 'id_petugas';
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var array<int, string>
+     */
     protected $fillable = [
+        'user_id',
+        'nip',
         'nama',
-        'gender',
         'telp',
     ];
+
+    /**
+     * Relasi dengan User
+     */
+    public function user()
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
+    /**
+     * Relasi dengan Pengaduan
+     */
+    public function pengaduan()
+    {
+        return $this->hasMany(Pengaduan::class, 'id_petugas', 'id_petugas');
+    }
 }

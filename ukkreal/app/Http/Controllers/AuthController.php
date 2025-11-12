@@ -2,87 +2,120 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Validator;
 use App\Models\User;
-use App\Models\Petugas;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
-    // Register
-    public function register(Request $request)
+    /**
+     * Menampilkan halaman login
+     */
+    public function login()
     {
-        $validator = Validator::make($request->all(), [
-            'username' => 'required|unique:users',
-            'nama_pengguna' => 'required',
-            'password' => 'required|min:6'
+        return view('Auth.login');
+    }
+
+    /**
+     * Proses login
+     */
+    public function loginPost(Request $request)
+    {
+        $request->validate([
+            'email' => 'required|email',
+            'password' => 'required|min:8',
+        ], [
+            'email.required' => 'Email wajib diisi',
+            'email.email' => 'Format email tidak valid',
+            'password.required' => 'Password wajib diisi',
+            'password.min' => 'Password minimal 8 karakter',
         ]);
 
-        if ($validator->fails()) {
-            return response()->json($validator->errors(), 422);
+        $credentials = $request->only('email', 'password');
+
+        if (Auth::attempt($credentials, $request->filled('remember'))) {
+            $request->session()->regenerate();
+            $user = Auth::user();
+
+            switch ($user->role) {
+                case 'admin':
+                    return redirect()->route('dashboard')->with('success', 'Login berhasil sebagai Admin');
+                case 'petugas':
+                    return redirect()->route('dashboard')->with('success', 'Login berhasil sebagai Petugas');
+                case 'pengguna':
+                    return redirect()->route('dashboard')->with('success', 'Login berhasil sebagai Pengguna');
+                default:
+                    Auth::logout();
+                    return redirect()->route('login')->with('error', 'Role tidak dikenali!');
+            }
         }
 
+        return back()->with('error', 'Email atau password salah')->withInput();
+    }
+
+
+    /**
+     * Menampilkan halaman register
+     */
+    public function register()
+    {
+        return view('Auth.register');
+    }
+
+    /**
+     * Proses register
+     */
+    public function registerPost(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|min:3|max:255',
+            'username' => 'required|min:3|unique:users,username|alpha_dash',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|min:8|confirmed',
+        ], [
+            'name.required' => 'Nama lengkap wajib diisi',
+            'name.min' => 'Nama minimal 3 karakter',
+            'name.max' => 'Nama maksimal 255 karakter',
+            'username.required' => 'Username wajib diisi',
+            'username.min' => 'Username minimal 3 karakter',
+            'username.unique' => 'Username sudah digunakan',
+            'username.alpha_dash' => 'Username hanya boleh berisi huruf, angka, dash dan underscore',
+            'email.required' => 'Email wajib diisi',
+            'email.email' => 'Format email tidak valid',
+            'email.unique' => 'Email sudah digunakan',
+            'password.required' => 'Password wajib diisi',
+            'password.min' => 'Password minimal 8 karakter',
+            'password.confirmed' => 'Konfirmasi password tidak cocok',
+        ]);
+
+        // Buat user baru
         $user = User::create([
+            'name' => $request->name,
             'username' => $request->username,
-            'nama_pengguna' => $request->nama_pengguna,
+            'email' => $request->email,
             'password' => Hash::make($request->password),
-            'role' => 'pengguna'
+            'role' => 'pengguna', // Default role always pengguna
         ]);
 
-        return response()->json(['message' => 'Registrasi berhasil', 'user' => $user], 201);
+        // Login otomatis setelah register
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        // Redirect ke dashboard pengguna
+        return redirect()->route('dashboard')->with('success', 'Registrasi berhasil! Selamat datang, ' . $user->name);
     }
 
-    // Login
-    public function login(Request $request)
+    /**
+     * Proses logout
+     */
+    public function logout(Request $request)
     {
-        $user = User::where('username', $request->username)->first();
+        Auth::logout();
 
-        if (!$user || !Hash::check($request->password, $user->password)) {
-            return response()->json(['message' => 'Username atau password salah'], 401);
-        }
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
 
-        $token = $user->createToken('api-token')->plainTextToken;
-
-        return response()->json([
-            'message' => 'Login berhasil',
-            'token' => $token,
-            'user' => $user
-        ]);
-    }
-
-    // Get user data
-    public function user(Request $request)
-    {
-        return $request->user();
-    }
-
-    // Get all petugas
-    public function petugas()
-    {
-        $petugas = User::where('role', 'petugas')->get();
-        return response()->json($petugas);
-    }
-
-    // Store Petugas
-    public function storePetugas(Request $request)
-    {
-        $validator = Validator::make($request->all(), [
-            'nama' => 'required',
-            'gender' => 'required|in:L,P',
-            'telp' => 'required',
-        ]);
-
-        if ($validator->fails()) {
-            return response()->json($validator->errors(), 422);
-        }
-
-        $petugas = Petugas::create([
-            'nama' => $request->nama,
-            'gender' => $request->gender,
-            'telp' => $request->telp,
-        ]);
-
-        return response()->json(['message' => 'Petugas berhasil ditambahkan', 'petugas' => $petugas], 201);
+        return redirect()->route('login')->with('success', 'Anda telah logout');
     }
 }

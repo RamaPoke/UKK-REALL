@@ -12,9 +12,9 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('list_lokasi', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('lokasi_id')->constrained('lokasi')->onDelete('cascade');
-            $table->foreignId('item_id')->constrained('item')->onDelete('cascade'); 
+            $table->id('id_list');
+            $table->string('nama_lokasi'); // nama sub-lokasi
+            $table->foreignId('id_lokasi')->constrained('lokasi', 'id_lokasi')->onDelete('cascade');
             $table->timestamps();
         });
     }
